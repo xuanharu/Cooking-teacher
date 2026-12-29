@@ -243,3 +243,15 @@ video{display:block;max-width:100%}
 .gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(46%,220px),1fr));gap:10px}.gallery .shot img{aspect-ratio:1;object-fit:cover}
 .stepmedia{align-self:stretch;display:grid;gap:12px;margin-bottom:18px}.stepmedia video,.stepmedia .shot img{width:100%;max-height:52vh;object-fit:contain;border-radius:16px}
 .zoomed{max-height:76vh;margin:0 auto 14px;border-radius:12px}dialog:has(.zoomed){width:auto;max-width:min(1000px,calc(100vw - 24px));padding:12px}
+
+/* dates on food */
+.tw{display:flex;flex-direction:column;align-items:stretch}.tw[hidden]{display:none}.tw .tile{flex:0 1 auto}
+.datebtn{font-size:.86rem;padding:4px 2px;min-height:40px}
+.soon.bad,.late.note,.dnote.late{color:var(--red)}
+.keep{margin:14px 0 4px;display:grid;gap:6px;text-align:left}.keep div{display:grid;grid-template-columns:minmax(0,9.5rem) minmax(0,1fr);gap:10px;border-bottom:1px solid var(--line);padding-bottom:6px}.keep dt{color:var(--soft)}.keep dd{margin:0;font-weight:600}
+.rough{font-size:.9rem;color:var(--soft);margin:4px 0 12px;text-align:left}
+.dateform{display:grid;gap:12px;text-align:left;background:var(--butter);border-radius:var(--r);padding:14px;margin-bottom:14px}
+.dateform input,.dateform select,.dates input,.dates select{display:block;width:100%;min-width:0;margin-top:4px}
+.datehelp{background:var(--butter);border-radius:var(--r);padding:12px 18px;margin-bottom:18px}.datehelp p{margin:6px 0}
+.dates{list-style:none;margin:0 0 20px;padding:0}.dates li{display:grid;grid-template-columns:64px minmax(0,1fr) 11rem 17rem;gap:8px 16px;align-items:center;border-bottom:1px solid var(--line);padding:10px 0}.dates img{width:64px;height:64px}.dn small{display:block}
+@media(max-width:760px){.dates li{grid-template-columns:56px minmax(0,1fr) minmax(0,1fr)}.dates img{width:56px;height:56px}.dn{grid-column:2/4}.dn{grid-column:2/4}.dates label{grid-column:1/4}}

@@ -9,6 +9,8 @@ function sync() {
   Object.assign(IT, DATA.items);
   for (const i of D().items) IT[i.id] = { ...i, days: +i.days || 0, mine: true, group: sect(i.sec).group };
   for (const id in D().kitchen) if (!Object.hasOwn(IT, id)) delete D().kitchen[id];
+  if (!D().dates || typeof D().dates !== 'object') D().dates = {};
+  for (const id in D().dates) if (!has(id) || !okDate(D().dates[id]?.d)) delete D().dates[id];
   D().lessons = D().lessons.filter(l => l && /^les\w+$/.test(l.id) && l.name && Array.isArray(l.blocks));
   if (!D().extra || typeof D().extra !== 'object') D().extra = {};
   D().shop = D().shop.filter(s => !s.id || Object.hasOwn(IT, s.id));
@@ -41,14 +43,34 @@ window.speechSynthesis?.getVoices();
 
 // ---- kitchen logic
 const has = id => id in D().kitchen;
-const daysLeft = id => IT[id].days ? Math.ceil((D().kitchen[id] + IT[id].days * DAY - Date.now()) / DAY) : Infinity;
+// Dates typed from a package: dates[id] = { d: '2027-03-14', k: 'best' or 'use' }. They win over the rough guide.
+const okDate = d => /^20\d\d-\d\d-\d\d$/.test(d) && !isNaN(Date.parse(d));
+const dated = id => D().dates[id], today = () => { const t = new Date(); return Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()); };
+const isRaw = id => { const i = IT[id]; return ['chicken', 'beef', 'pork', 'fish'].includes(i.sec) && i.days > 0 && i.days < 4; };
+const showDate = d => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC', ...(new Date(d).getUTCFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) });
+const unsafe = id => has(id) && dated(id)?.k === 'use' && daysLeft(id) < 0;
+const usable = id => has(id) && !unsafe(id);
+const undo = {}; // gives the date back if a food is tapped off by mistake
+function setHave(id, on) {
+  if (on) { D().kitchen[id] = Date.now(); if (undo[id]) D().dates[id] = undo[id]; } else { if (dated(id)) undo[id] = dated(id); delete D().kitchen[id]; delete D().dates[id]; }
+}
+function setDate(id, d, k) {
+  if (!d) { delete D().dates[id]; save(); return true; }
+  if (!okDate(d)) return false;
+  if (!has(id)) D().kitchen[id] = Date.now();
+  D().dates[id] = { d, k: k === 'use' ? 'use' : 'best' }; save(); return true;
+}
+const daysLeft = id => dated(id) ? Math.round((Date.parse(dated(id).d) - today()) / DAY) : IT[id].days ? Math.ceil((D().kitchen[id] + IT[id].days * DAY - Date.now()) / DAY) : Infinity;
 const leftText = n => n < 0 ? 'Check it' : n === 0 ? 'Today' : n === 1 ? '1 day' : n + ' days';
+const leftOf = id => { const n = daysLeft(id); return unsafe(id) ? 'Do not eat' : dated(id) && n > 14 ? showDate(dated(id).d) : leftText(n); };
+const about = n => n >= 60 ? `about ${Math.round(n / 30)} months` : n >= 14 ? `about ${Math.round(n / 7)} weeks` : n === 1 ? '1 day' : `about ${n} days`;
+const keepOf = id => { const [p, shut, open, ice] = (DATA.keep[id] || '|||').split('|'), i = IT[id]; return [['Where', DATA.places[p]], [p ? 'How long' : 'Keeps', shut || (i.days ? about(i.days) : '')], ['Once opened or cut', open], ['In the freezer', ice]].filter(x => x[1]); };
 const recipes = () => [...D().mine, ...DATA.recipes];
 const find = id => recipes().find(r => r.id === id);
-const missing = r => r.ing.filter(i => i[0] && !i[4] && !has(i[0])).map(i => i[0]);
+const missing = r => r.ing.filter(i => i[0] && !i[4] && !usable(i[0])).map(i => i[0]);
 const soon = () => Object.keys(D().kitchen).filter(id => IT[id] && daysLeft(id) <= 2).sort((a, b) => daysLeft(a) - daysLeft(b));
 function ranked() {
-  const s = new Set(soon());
+  const s = new Set(soon().filter(usable));
   return recipes().filter(r => r.ing.some(i => i[0])).map(r => ({ r, m: missing(r), s: r.ing.filter(i => s.has(i[0])).length })).sort((a, b) => a.m.length - b.m.length || b.s - a.s || a.r.level - b.r.level);
 }
 function addShop(ids) {
@@ -60,7 +82,7 @@ const qty = (q, u) => { if (!q) return ''; const n = Math.round(q * 4) / 4, w = 
 const rimg = r => r.photo || (r.mine ? 'images/ui/empty.webp' : `images/recipes/${r.id}.webp`);
 const status = r => { const m = missing(r); return !r.ing.some(i => i[0]) ? '' : m.length ? `<span class="need">Missing ${m.length === 1 ? esc(name(m[0])) : m.length + ' things'}</span>` : '<span class="ready">You have everything</span>'; };
 const card = r => `<a class="card" href="#/recipe/${r.id}"><img src="${esc(rimg(r))}" alt="" width="800" height="560" loading="lazy"><div><h3>${esc(r.name)}</h3><p>${r.min} min · ${r.mine ? 'My recipe' : 'Level ' + r.level}</p>${status(r)}</div></a>`;
-const shelf = id => { const n = daysLeft(id); return `<button class="jar" data-act="term" data-id="${id}">${pic(id)}<span>${esc(cap(name(id)))}</span>${n <= 2 ? `<em class="${n < 0 ? 'late' : ''}">${leftText(n)}</em>` : ''}</button>`; };
+const shelf = id => { const n = daysLeft(id); return `<button class="jar" data-act="term" data-id="${id}">${pic(id)}<span>${esc(cap(name(id)))}</span>${n <= 2 ? `<em class="${n < 0 ? 'late' : ''}">${leftOf(id)}</em>` : ''}</button>`; };
 const strip = (color, title, text = '') => `<header class="strip" style="background-image:url(images/ui/caro-${color}.webp)"><div class="paper"><h1>${title}</h1>${text ? `<p>${text}</p>` : ''}</div></header>`;
 
 const tipPic = t => t.photo ? `<img class="tipimg" src="${esc(t.photo)}" alt="">` : pic(t.item && IT[t.item] ? t.item : 'spatula', 'tipimg');
@@ -75,11 +97,11 @@ const pages = {
   home() {
     const own = Object.keys(D().kitchen).filter(id => IT[id]), cold = own.filter(id => ['dairy', 'meat', 'veg'].includes(IT[id].group));
     const rows = [['dairy'], ['meat'], ['veg']].map(g => cold.filter(id => g.includes(IT[id].group))).filter(r => r.length);
-    const top = ranked().slice(0, 3), s = soon();
+    const top = ranked().slice(0, 3), s = soon().filter(usable), bad = own.filter(unsafe);
     return `<section class="hero"><img src="images/ui/hero.webp" alt="" width="1400" height="560"><div class="paper"><h1>What are we cooking today?</h1><p>${cold.length ? 'Here is what fits the food you have.' : 'Fill your fridge first, and I will find recipes that fit.'}</p><a class="btn" href="#/${cold.length ? 'recipes' : 'kitchen'}">${cold.length ? 'See all recipes' : 'Fill my fridge'}</a></div></section>
     <div class="cols"><section><div class="head"><h2>My fridge</h2><a href="#/kitchen">Change</a></div>
       <div class="fridge">${rows.length ? rows.map(r => `<div class="shelf">${r.map(shelf).join('')}</div>`).join('') : `<div class="none"><p>The fridge is empty.</p><a class="btn" href="#/kitchen">Add food</a></div>`}</div>
-      ${s.length ? `<p class="soon"><b>Use soon:</b> ${s.map(id => term(id)).join(', ')}</p>` : ''}</section>
+      ${s.length ? `<p class="soon"><b>Use soon:</b> ${s.map(id => term(id)).join(', ')}</p>` : ''}${bad.length ? `<p class="soon bad"><b>Past the use-by date, do not eat:</b> ${bad.map(id => term(id)).join(', ')}</p>` : ''}${own.length ? '<p class="soon"><a href="#/dates">Dates on my food</a></p>' : ''}</section>
     <section class="quick"><h2>Quick timer</h2><div class="presets">${[1, 3, 5, 10, 15, 30].map(m => `<button data-act="timer" data-min="${m}" data-label="${m} min">${m}<small>min</small></button>`).join('')}</div>
       <form data-form="timer" class="inline"><label>Other time <input name="min" type="number" inputmode="numeric" min="1" max="600" required placeholder="min"></label><label>For <input name="label" maxlength="30" placeholder="eggs"></label><button class="btn">Start</button></form></section></div>
     <section><div class="head"><h2>${cold.length ? 'Cook from what I have' : 'Good first recipes'}</h2><a href="#/recipes">All recipes</a></div><div class="cards">${(cold.length ? top.map(x => x.r) : DATA.recipes.slice(0, 3)).map(card).join('')}</div></section>`;
@@ -94,7 +116,7 @@ const pages = {
     return `<article class="recipe"><div class="rtop"><img class="rimg" src="${esc(rimg(r))}" alt="" width="800" height="560"><div><h1>${esc(r.name)}</h1><p>${r.min} minutes${r.mine ? '' : ` · ${r.kind} · Level ${r.level}`}</p>${r.learn ? `<p class="learn">You will learn: <b>${esc(r.learn)}</b></p>` : ''}${status(r)}
       <div class="row"><a class="btn big" href="#/cook/${r.id}">Start cooking</a>${m.length ? `<button class="btn line" data-act="shopmissing" data-id="${r.id}">Add missing to list</button>` : ''}</div>${r.mine ? `<div class="row"><a href="#/new/${r.id}">Edit</a><button class="link" data-act="delrecipe" data-id="${r.id}">Delete</button></div>` : ''}</div></div>
       <div class="rbody"><section><div class="head"><h2>Ingredients</h2>${r.mine ? `<span>For ${r.serves}</span>` : `<div class="serv"><button data-act="serv" data-d="-1" data-id="${id}" aria-label="Fewer people">−</button><span>${n} ${n === 1 ? 'person' : 'people'}</span><button data-act="serv" data-d="1" data-id="${id}" aria-label="More people">+</button></div>`}</div>
-      <ul class="ings">${r.ing.map(i => r.mine ? `<li>${i[0] ? pic(i[0]) : ''}<span>${esc(i[3])}${i[0] ? ` <small>${term(i[0], IT[i[0]].sv)}</small>` : ''}</span>${!i[0] ? '' : has(i[0]) ? '<i class="ready">Have it</i>' : `<button class="link" data-act="shopadd" data-id="${i[0]}">Buy</button>`}</li>` : i[0] ? `<li>${pic(i[0])}<span><b>${qty(i[1] * k, i[2])}</b> ${term(i[0])}${i[3] ? ` <small>${esc(i[3])}</small>` : ''}${i[4] ? ' <small>(optional)</small>' : ''}</span>${has(i[0]) ? '<i class="ready">Have it</i>' : `<button class="link" data-act="shopadd" data-id="${i[0]}" aria-label="Add ${esc(name(i[0]))} to shopping list">Buy</button>`}</li>` : `<li><span>${esc(i[3])}</span></li>`).join('')}</ul></section>
+      <ul class="ings">${r.ing.map(i => r.mine ? `<li>${i[0] ? pic(i[0]) : ''}<span>${esc(i[3])}${i[0] ? ` <small>${term(i[0], IT[i[0]].sv)}</small>` : ''}</span>${!i[0] ? '' : usable(i[0]) ? '<i class="ready">Have it</i>' : `<button class="link" data-act="shopadd" data-id="${i[0]}">Buy</button>`}</li>` : i[0] ? `<li>${pic(i[0])}<span><b>${qty(i[1] * k, i[2])}</b> ${term(i[0])}${i[3] ? ` <small>${esc(i[3])}</small>` : ''}${i[4] ? ' <small>(optional)</small>' : ''}</span>${usable(i[0]) ? '<i class="ready">Have it</i>' : `<button class="link" data-act="shopadd" data-id="${i[0]}" aria-label="Add ${esc(name(i[0]))} to shopping list">Buy</button>`}</li>` : `<li><span>${esc(i[3])}</span></li>`).join('')}</ul></section>
       <section><h2>Steps</h2><ol class="steps">${r.steps.map((s, i) => `<li><p>${rich(s.t)}</p>${stepPics(r, s)}${thumbs(stepMedia(r, i), `step:${r.id}:${i}`)}${s.why ? `<p class="why"><b>Why?</b> ${rich(s.why)}</p>` : ''}${s.min ? tbtn(s, r) : ''}<details class="own"><summary>Add my picture or video</summary>${adder(`step:${r.id}:${i}`)}</details></li>`).join('')}</ol></section></div>
       ${log.length ? `<section><h2>My notes</h2><ul class="log">${log.map((l, i) => ({ l, i })).reverse().map(({ l, i }) => `<li><b>${'★'.repeat(l.rate)}${'☆'.repeat(5 - l.rate)}</b> <time>${new Date(l.d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</time>${l.note ? `<p>${esc(l.note)}</p>` : ''}<button class="link" data-act="dellog" data-id="${id}" data-i="${i}">Remove</button></li>`).join('')}</ul></section>` : ''}</article>`;
   },
@@ -127,11 +149,17 @@ const pages = {
     ${use.length ? `<section><h2>Practise it</h2><div class="cards">${use.map(card).join('')}</div></section>` : ''}<p><a class="btn line" href="#/lesson/${next.id}">Next: ${next.name}</a></p></article>`;
   },
   kitchen() {
-    return strip('blue', 'My kitchen', 'Tap what you have at home. Tap again when it is gone.') + `<div class="tools"><input type="search" id="kq" placeholder="Find food, in English or Swedish" aria-label="Find food"><a class="btn" href="#/item">Add an ingredient</a></div>
+    return strip('blue', 'My kitchen', 'Tap what you have at home. Tap again when it is gone.') + `<div class="tools"><input type="search" id="kq" placeholder="Find food, in English or Swedish" aria-label="Find food"><a class="btn" href="#/item">Add an ingredient</a><a class="btn line" href="#/dates">Dates on my food</a></div>
     <div class="jump" role="group" aria-label="Go to a group">${DATA.sections.map(s => `<button data-act="jump" data-id="${s.id}">${pic(s.items[0])}${s.title}</button>`).join('')}</div>
     ${DATA.sections.map(s => `<section class="kgroup" id="sec-${s.id}"><h2 tabindex="-1">${s.title}</h2><div class="tiles">${inSect(s).map(tile).join('')}</div></section>`).join('')}${nohit}
-    <p class="note">Days are a rough guide, counted from when you tapped. Always follow the date on the package.</p>
+    <p class="note">Without a date, the days are a rough guide counted from when you tapped. Press "Add date" to use the date on the package.</p>
     <section class="backup"><h2>Backup</h2><p>Your data, pictures and videos are saved in this browser only. Save a file now and then, or use it to move to another device.</p><div class="row"><button class="btn line" data-act="export">Save a backup</button><label class="btn line">Load a backup<input type="file" id="import" accept="application/json,.json" hidden></label></div></section>`;
+  },
+  dates() {
+    const own = Object.keys(D().kitchen).filter(id => IT[id]), key = id => dated(id) ? daysLeft(id) : isFinite(daysLeft(id)) ? daysLeft(id) + .5 : 1e6;
+    own.sort((a, b) => key(a) - key(b) || IT[a].en.localeCompare(IT[b].en));
+    return strip('yellow', 'Dates on my food', 'Copy the date from the package. The food to use first is at the top.') + `<div class="datehelp"><p><b lang="sv">Bäst före</b> is best before. The food is often fine later, so look, smell and taste.</p><p><b lang="sv">Sista förbrukningsdag</b> is use by. Do not eat it after that day.</p><p>Only a month on the package? Choose the last day of that month.</p></div>
+    ${own.length ? `<ul class="dates">${own.map(id => `<li data-row="${id}">${pic(id)}<div class="dn"><b>${term(id)}</b>${dateNote(id)}</div><label>Date<input type="date" data-date="${id}" value="${dated(id)?.d || ''}" min="2020-01-01" max="2099-12-31"></label><label>Kind${kindPick(id)}</label></li>`).join('')}</ul>` : '<div class="none"><p>Your kitchen is empty. Tap the food you have first.</p></div>'}<p><a class="btn line" href="#/kitchen">Back to my kitchen</a></p>`;
   },
   shop() {
     const L = D().shop, done = L.filter(s => s.done).length;
@@ -184,7 +212,10 @@ const nohit = '<div class="nohit none" hidden><p>Not in the list yet.</p><button
 const tbtn = (s, r) => `<button class="tbtn" data-act="timer" data-min="${s.min}" data-label="${esc(r.name)}">Start ${s.min} min timer</button>`;
 // break long Swedish compound words between their parts
 const shy = s => esc(s).replace(/(matlagnings|kycklingbröst|kycklinglår|buljong|chili|vitlöks|majs|mikrovågs|bakplåts|aluminium|jordnöts|paprika|revbens|vatten|potatis|spis|fläsk|kidney|karde|farin|sallads)(?=[a-zåäöé]{4})/i, '$1&shy;');
-const tile = i => { const on = has(i.id), n = on ? daysLeft(i.id) : 0; return `<button class="tile" data-act="have" data-id="${i.id}" data-q="${esc((i.en + ' ' + i.sv).toLowerCase())}" aria-pressed="${on}">${pic(i.id)}<b>${shy(cap(name(i.id)))}</b><small${D().sv ? '' : ' lang="sv"'}>${D().sv ? esc(i.en) : shy(i.sv)}</small>${on && n < Infinity ? `<em class="${n <= 2 ? 'late' : ''}">${leftText(n)}</em>` : ''}</button>`; };
+const tile = i => { const on = has(i.id), n = on ? daysLeft(i.id) : 0; return `<div class="tw" data-q="${esc((i.en + ' ' + i.sv).toLowerCase())}"><button class="tile" data-act="have" data-id="${i.id}" aria-pressed="${on}">${pic(i.id)}<b>${shy(cap(name(i.id)))}</b><small${D().sv ? '' : ' lang="sv"'}>${D().sv ? esc(i.en) : shy(i.sv)}</small>${on && n < Infinity ? `<em class="${n <= 2 ? 'late' : ''}">${leftOf(i.id)}</em>` : ''}</button>${on ? `<button class="link datebtn" data-act="term" data-id="${i.id}" aria-label="${dated(i.id) ? 'Change' : 'Add'} date for ${esc(name(i.id))}">${dated(i.id) ? 'Change date' : 'Add date'}</button>` : ''}</div>`; };
+const kindOf = id => dated(id)?.k || (isRaw(id) ? 'use' : 'best');
+const kindPick = id => `<select name="kind" data-kind="${id}">${[['best', 'Best before (bäst före)'], ['use', 'Use by (sista förbrukningsdag)']].map(([k, t]) => `<option value="${k}" ${k === kindOf(id) ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
+const dateNote = id => { const n = daysLeft(id); return `<small class="dnote${n <= 2 ? ' late' : ''}">${n === Infinity ? 'No date yet' : leftOf(id) + (dated(id) ? '' : ' (guess)')}</small>`; };
 const datalist = () => `<datalist id="allitems">${Object.values(IT).map(i => `<option value="${esc(i.en)}">${esc(i.sv)}</option>`).join('')}</datalist>`;
 const fold = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
 
@@ -201,9 +232,10 @@ function filterDom(input) {
   $$('.kgroup').forEach(g => { let n = 0; $$('[data-q]', g).forEach(e => { const ok = fold(e.dataset.q).includes(q); e.hidden = !ok; n += ok; }); g.hidden = !n; any = any || n > 0; });
   $('.nohit').hidden = any;
 }
+const dateSays = id => { const { d, k } = dated(id), n = daysLeft(id), w = showDate(d); return n < 0 ? (k === 'use' ? `The use-by date was ${w}. Do not eat it.` : `Best before ${w}. Often still fine: look, smell and taste first.`) : `${k === 'use' ? 'Use by' : 'Best before'} ${w} (${n === 0 ? 'today' : n === 1 ? 'tomorrow' : 'in ' + n + ' days'}).`; };
 function openTerm(id) {
   const i = IT[id], on = has(id), tool = i.group === 'tool', n = on ? daysLeft(id) : 0;
-  sheet.innerHTML = `${pic(id, 'spic')}<p class="sv" lang="sv">${esc(i.sv)}</p><p class="en">${esc(i.en)}</p><button class="btn line" data-act="speak" data-sv="${esc(i.sv)}">Listen</button>${i.tip ? `<p class="stip">${esc(i.tip)}</p>` : ''}${on && n < Infinity ? `<p class="note">${n < 0 ? 'Past the usual time. Check it before you use it.' : 'Best within ' + (n === 0 ? 'today' : leftText(n)) + '.'}</p>` : ''}
+  sheet.innerHTML = `${pic(id, 'spic')}<p class="sv" lang="sv">${esc(i.sv)}</p><p class="en">${esc(i.en)}</p><button class="btn line" data-act="speak" data-sv="${esc(i.sv)}">Listen</button>${i.tip ? `<p class="stip">${esc(i.tip)}</p>` : ''}${on && n < Infinity ? `<p class="note${n <= 2 ? ' late' : ''}">${dated(id) ? dateSays(id) : n < 0 ? 'Past the usual time. Check it before you use it.' : n === 0 ? 'Best used today.' : `Best within ${leftText(n)}.`}</p>` : ''}${tool ? '' : `${keepOf(id).length ? `<dl class="keep">${keepOf(id).map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(cap(b))}</dd></div>`).join('')}</dl><p class="rough">Rough guide. The date on the package comes first.</p>` : ''}<form data-form="date" data-id="${id}" class="dateform"><label>Date on my package<input type="date" name="d" required value="${dated(id)?.d || ''}" min="2020-01-01" max="2099-12-31"></label><label>Kind${kindPick(id)}</label><div class="row"><button class="btn">Save date</button>${dated(id) ? `<button type="button" class="link" data-act="nodate" data-id="${id}">Remove date</button>` : ''}</div></form>`}
   <div class="row">${tool ? '' : `<button class="btn" data-act="sheethave" data-id="${id}">${on ? 'It is used up' : 'I have this'}</button>`}<button class="btn line" data-act="shopadd" data-id="${id}">Add to list</button><button class="btn line" data-act="close">Close</button></div>${i.mine ? `<p class="row"><a href="#/item/${id}">Edit this ingredient</a></p>` : ''}`;
   if (!sheet.open) sheet.showModal();
 }
@@ -219,7 +251,7 @@ function render(keep) {
   closePicker(); if (ed && !(page === 'new' && ed.kind === 'recipe' || page === 'write' && ed.kind === 'lesson')) { if (D().draft) flushDraft(); ed = null; }
   main.innerHTML = (Object.hasOwn(pages, page) ? pages[page] : pages.lost)(a, b);
   main.className = 'p-' + page; document.body.classList.toggle('cooking', page === 'cook');
-  const nav = { recipe: 'recipes', cook: 'recipes', new: 'recipes', lesson: 'learn', tip: 'learn', write: 'learn', words: 'learn', item: 'kitchen' }[page] || page;
+  const nav = { recipe: 'recipes', cook: 'recipes', new: 'recipes', lesson: 'learn', tip: 'learn', write: 'learn', words: 'learn', item: 'kitchen', dates: 'kitchen' }[page] || page;
   $$('[data-nav]').forEach(x => x.dataset.nav === nav ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current'));
   const lang = $('.lang'); lang.setAttribute('aria-pressed', D().sv);
   if (page === 'recipes') rlist();
@@ -232,12 +264,13 @@ const acts = {
   ...editActs,
   term: d => openTerm(d.id), close: () => sheet.close(), speak: d => speak(d.sv),
   lang() { D().sv = !D().sv; save(); render(true); toast(D().sv ? 'Food and tools are now in Swedish' : 'Back to English'); },
-  have(d, el) { if (has(d.id)) delete D().kitchen[d.id]; else D().kitchen[d.id] = Date.now(); save(); const t = document.createElement('template'); t.innerHTML = tile(IT[d.id]); const n = t.content.firstChild; el.replaceWith(n); n.focus(); },
-  sheethave(d) { if (has(d.id)) delete D().kitchen[d.id]; else D().kitchen[d.id] = Date.now(); save(); sheet.close(); render(true); },
+  have(d, el) { setHave(d.id, !has(d.id)); save(); const t = document.createElement('template'); t.innerHTML = tile(IT[d.id]); const n = t.content.firstChild; el.closest('.tw').replaceWith(n); n.firstChild.focus(); },
+  nodate(d) { setDate(d.id, ''); sheet.close(); render(true); toast('Date removed'); },
+  sheethave(d) { setHave(d.id, !has(d.id)); save(); sheet.close(); render(true); },
   shopadd: d => { addShop([d.id]); if (sheet.open) sheet.close(); },
   shopmissing: d => addShop(missing(find(d.id))),
   delshop(d) { D().shop.splice(+d.i, 1); save(); render(true); },
-  bought() { for (const s of D().shop) if (s.done && s.id && IT[s.id].group !== 'tool') D().kitchen[s.id] = Date.now(); D().shop = D().shop.filter(s => !s.done); save(); render(); toast('Your kitchen is up to date'); },
+  bought() { for (const s of D().shop) if (s.done && s.id && IT[s.id].group !== 'tool') { D().kitchen[s.id] = Date.now(); delete D().dates[s.id]; delete undo[s.id]; } D().shop = D().shop.filter(s => !s.done); save(); render(); toast('Your kitchen is up to date'); },
   timer: d => { Timers.start(+d.min, d.label); toast(`Timer started: ${d.min === '0.5' ? '30 seconds' : d.min + ' min'}`); },
   tpause: d => Timers.act('tpause', d.id), tplus: d => Timers.act('tplus', d.id), tstop: d => Timers.act('tstop', d.id),
   filter(d) { filter = d.k; $$('.chips button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === filter)); rlist(); },
@@ -260,12 +293,13 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-act]
 
 // match a free-text ingredient line to a known item; the longest name wins
 let names = [];
-const makeNames = () => { names = Object.values(IT).flatMap(i => [[fold(i.en), i.id], [fold(i.sv), i.id]]).concat([['spaghetti', 'pasta'], ['chicken', 'chickenthigh'], ['beef', 'chuck'], ['ground beef', 'mince'], ['pork', 'porkbelly'], ['salmon', 'salmon'], ['rice', 'rice'], ['noodle', 'noodles'], ['oil', 'oil'], ['cream', 'cream'], ['curry paste', 'currypaste'], ['cabbage', 'cabbage'], ['oregano', 'oregano'], ['pepper', 'blackpepper'], ['flour', 'flour'], ['potatoes', 'potato'], ['tomatoes', 'tomato'], ['shrimp', 'prawns'], ['pork mince', 'porkmince'], ['pan', 'fryingpan'], ['pot', 'pot'], ['beans', 'greenbeans'], ['courgettes', 'zucchini'], ['zucchini', 'zucchini'], ['eggplant', 'eggplant'], ['strawberries', 'strawberry'], ['tuna', 'tuna'], ['curry', 'currypowder'], ['cod', 'cod'], ['tenderloin', 'porkfillet'], ['feta', 'feta'], ['sausage', 'falukorv'], ['thermometer', 'thermometer'], ['knife', 'knife']]).sort((a, b) => b[0].length - a[0].length); };
+const makeNames = () => { names = Object.values(IT).flatMap(i => [[fold(i.en), i.id], [fold(i.sv), i.id]]).concat([['spaghetti', 'pasta'], ['chicken', 'chickenthigh'], ['beef', 'chuck'], ['ground beef', 'mince'], ['pork', 'porkbelly'], ['salmon', 'salmon'], ['rice', 'rice'], ['noodle', 'noodles'], ['oil', 'oil'], ['cream', 'cream'], ['curry paste', 'currypaste'], ['cabbage', 'cabbage'], ['oregano', 'oregano'], ['pepper', 'blackpepper'], ['flour', 'flour'], ['potatoes', 'potato'], ['tomatoes', 'tomato'], ['shrimp', 'prawns'], ['pork mince', 'porkmince'], ['pan', 'fryingpan'], ['pot', 'pot'], ['beans', 'greenbeans'], ['courgettes', 'zucchini'], ['zucchini', 'zucchini'], ['eggplant', 'eggplant'], ['strawberries', 'strawberry'], ['tuna', 'tuna'], ['curry', 'currypowder'], ['cod', 'cod'], ['tenderloin', 'porkfillet'], ['feta', 'feta'], ['sausage', 'falukorv'], ['thermometer', 'thermometer'], ['knife', 'knife'], ['seaweed', 'nori'], ['sjogras', 'nori'], ['nori', 'nori'], ['ajinomoto', 'msg'], ['msg', 'msg'], ['daikon', 'daikon'], ['shiitake', 'shiitake'], ['kombu', 'kombu'], ['wakame', 'wakame'], ['miso', 'miso'], ['wraps', 'tortilla'], ['instant ramen', 'instantnoodles'], ['blueberries', 'blueberry'], ['cocoa', 'cocoa']]).sort((a, b) => b[0].length - a[0].length); };
 const match = (line, tools) => { const f = fold(line); return names.find(([n, id]) => (tools || IT[id].group !== 'tool') && new RegExp('(^|[^a-z])' + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(e?s)?($|[^a-z])').test(f))?.[1] || null; };
 const forms = {
   timer(f) { const m = +f.get('min'); Timers.start(m, f.get('label').trim() || m + ' min'); toast(`Timer started: ${m} min`); return true; },
   shop(f) { const t = f.get('item').trim(); if (!t) return; const q = fold(t), hit = Object.values(IT).find(i => fold(i.en) === q || fold(i.sv) === q); if (hit) addShop([hit.id]); else { D().shop.push({ text: t, done: false }); save(); } render(true); $('[name=item]').focus(); },
-  done(f, el) { const id = el.dataset.id; (D().log[id] ||= []).push({ d: Date.now(), rate: +f.get('rate'), note: f.get('note').trim() }); f.getAll('used').forEach(x => delete D().kitchen[x]); save(); location.hash = '#/recipe/' + id; toast('Saved to your notes'); },
+  done(f, el) { const id = el.dataset.id; (D().log[id] ||= []).push({ d: Date.now(), rate: +f.get('rate'), note: f.get('note').trim() }); f.getAll('used').forEach(x => { setHave(x, false); delete undo[x]; }); save(); location.hash = '#/recipe/' + id; toast('Saved to your notes'); },
+  date(f, el) { const id = el.dataset.id; if (!setDate(id, f.get('d'), f.get('kind'))) return toast('Choose a full date.'); sheet.close(); render(true); toast(`Date saved for ${name(id)}`); },
   item(f, el) {
     const id = el.dataset.id || 'my' + Date.now().toString(36), en = f.get('en').trim(), sv = f.get('sv').trim(), sec = f.get('sec'), look = f.get('look');
     if (!en || !sv) return toast('Write both names.');
@@ -295,6 +329,8 @@ document.addEventListener('change', async e => {
   const t = e.target;
   if (t.dataset.shop) { D().shop[+t.dataset.shop].done = t.checked; save(); render(true); $(`[data-shop="${t.dataset.shop}"]`)?.focus({ preventScroll: true }); }
   if (t.id === 'import' && t.files[0]) { try { const text = await t.files[0].text(), ok = Store.import(text); ed = null; sync(); try { await Media.restore(JSON.parse(text).media || []); } catch { toast('The pictures and videos did not fit in this browser.'); } Timers.draw(); render(); toast(ok ? 'Backup loaded' : 'Loaded, but it could not be saved here.'); } catch { toast('That file is not a kitchen backup.'); } }
+  const row = t.closest('[data-row]');
+  if (row) { const id = row.dataset.row, d = $('input', row).value; if (d || t.type === 'date') { if (setDate(id, d, $('select', row).value)) $('.dnote', row).outerHTML = dateNote(id); } }
   if (t.name === 'color') $$('.looks img[src*="/pk-"]').forEach(p => p.src = p.getAttribute('src').replace(/-\w+\.webp$/, `-${t.value}.webp`));
   if (t.id === 'photo' && t.files[0]) {
     try { const b = await createImageBitmap(t.files[0]), k = Math.min(1, 800 / Math.max(b.width, b.height)), c = document.createElement('canvas'); c.width = b.width * k; c.height = b.height * k; c.getContext('2d').drawImage(b, 0, 0, c.width, c.height); photo = c.toDataURL('image/jpeg', .75); const p = $('#preview'); p.src = photo; p.hidden = false; if (ed) { ed.photo = photo; keepDraft(); } }

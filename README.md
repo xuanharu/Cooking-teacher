@@ -9,6 +9,7 @@ Plain HTML, CSS and JavaScript. Nothing to install: open `index.html`.
 | Recipes | `data/recipes.js` |
 | Lessons | `data/lessons.js` |
 | Kitchen groups and package drawings | `DATA.sections` and `DATA.packs` in `data/items.js` |
+| How long food keeps (place, unopened, opened, frozen) | `DATA.keep` in `data/items.js` |
 | Look | `css/style.css` |
 | Pictures | `tools/art.js`, then run `node tools/build-art.js` (needs Node, and Edge or Chrome) |
 | Where personal data is saved | `js/store.js` (browser storage now, Supabase later) |

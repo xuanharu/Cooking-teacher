@@ -219,7 +219,7 @@ const out = [];
 for (const k in I) out.push({ file: `items/${k}.webp`, W: 200, H: 200, k: 1.8, svg: wrap(200, 200, I[k]) });
 for (const [dir, set] of [['recipes', recipes], ['lessons', lessons], ['ui', ui]])
   for (const k in set) { const s = set[k]; out.push({ file: `${dir}/${k}.${k === 'icon' ? 'png' : 'webp'}`, W: s.W, H: s.H, k: k === 'icon' ? 1 : 1.25, svg: wrap(s.W, s.H, s.body) }); }
-const more = require('./art-more.js')({ w, ws, e, r, l, h, t, sh, at, scatter, leaf, chunk, bottle, can, jar, bag, carton, scene, caro, plate, I, INK });
+const more = require('./art-more.js')({ w, ws, e, r, l, h, t, sh, at, scatter, leaf, chunk, bottle, can, jar, bag, carton, scene, caro, plate, I, INK, strands, rings, herbs });
 for (const k in more.items) out.push({ file: `items/${k}.webp`, W: 200, H: 200, k: 1.8, svg: wrap(200, 200, more.items[k]) });
 for (const k in more.lessons) out.push({ file: `lessons/${k}.webp`, W: 800, H: 560, k: 1.25, svg: wrap(800, 560, more.lessons[k].body) });
 for (const k in more.packs) out.push({ file: `items/${k}.webp`, W: 200, H: 200, k: 1.8, svg: wrap(200, 200, more.packs[k]) });
