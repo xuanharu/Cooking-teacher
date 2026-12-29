@@ -12,6 +12,8 @@ Plain HTML, CSS and JavaScript. Nothing to install: open `index.html`.
 | Look | `css/style.css` |
 | Pictures | `tools/art.js`, then run `node tools/build-art.js` (needs Node, and Edge or Chrome) |
 | Where personal data is saved | `js/store.js` (browser storage now, Supabase later) |
+| Block editor and the `#` picker | `js/editor.js` |
+| Your own pictures and videos (saved in the browser) | `js/media.js` |
 
 A new item needs a drawing with the same id in `tools/art-more.js`. Then run `node tools/build-art.js --new`, and add it to a group in `DATA.sections`.
 
