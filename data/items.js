@@ -164,6 +164,34 @@ DATA.items = Object.fromEntries([
   ['foil', 'aluminium foil', 'aluminiumfolie', 'tool', 0, 'Never in the microwave.'],
 ].map(([id, en, sv, group, days, tip]) => [id, { id, en, sv, group, days, tip }]));
 
+// Kitchen sections: [id, title, group, days a new item keeps, items in order]
+DATA.sections = [
+  ['chicken', 'Chicken', 'meat', 2, 'chickenthigh chickenbreast'],
+  ['beef', 'Beef', 'meat', 2, 'mince lovbiff steak sirloin beeffillet rump flank chuck brisket shank'],
+  ['pork', 'Pork', 'meat', 2, 'porkmince porkneck porkfillet porkchop porkbelly ribs bacon ham'],
+  ['sausage', 'Sausages and meatballs', 'meat', 5, 'falukorv meatballs'],
+  ['fish', 'Fish and seafood', 'meat', 1, 'salmon cod prawns herring tuna'],
+  ['dairy', 'Eggs, milk and cream', 'dairy', 7, 'egg milk butter cream whippingcream cremefraiche yoghurt filmjolk'],
+  ['cheese', 'Cheese', 'dairy', 21, 'cheese parmesan mozzarella feta'],
+  ['roots', 'Onions and root vegetables', 'veg', 21, 'onion redonion garlic springonion leek ginger potato sweetpotato carrot beetroot radish'],
+  ['greens', 'Leafy greens and cabbage', 'veg', 5, 'spinach lettuce kale pakchoi cabbage napacabbage celery beansprouts'],
+  ['otherveg', 'Other vegetables', 'veg', 7, 'tomato cucumber pepper broccoli cauliflower mushroom zucchini eggplant avocado corn peas greenbeans asparagus pumpkin chilli'],
+  ['fruit', 'Fruit and berries', 'veg', 7, 'lemon lime apple banana orange strawberry lingonberry'],
+  ['herbs', 'Fresh herbs', 'veg', 5, 'basil parsley coriander dill'],
+  ['grains', 'Rice, pasta, noodles and bread', 'pantry', 0, 'rice pasta noodles ricenoodles ricepaper bread crispbread oats'],
+  ['beans', 'Beans, lentils and tofu', 'pantry', 0, 'tofu lentils chickpeas kidneybeans'],
+  ['tins', 'Tomato, coconut milk and stock', 'pantry', 0, 'crushedtomato tomatopuree coconutmilk currypaste stock'],
+  ['sauces', 'Sauces, oils and spreads', 'pantry', 0, 'oil oliveoil sesameoil soy fishsauce oystersauce vinegar chillisauce ketchup mustard mayonnaise peanutbutter lingonjam honey'],
+  ['baking', 'Flour, sugar and baking', 'pantry', 0, 'flour cornstarch potatostarch breadcrumbs yeast sugar brownsugar'],
+  ['spices', 'Salt and spices', 'pantry', 0, 'salt blackpepper oregano paprikapowder currypowder cumin cinnamon cardamom bayleaf sesameseeds'],
+].map(([id, title, group, days, items]) => ({ id, title, group, days, items: items.split(' ') }));
+for (const s of DATA.sections) for (const id of s.items) DATA.items[id].sec = s.id;
+
+// Drawings to choose from for your own ingredients
+DATA.packs = { box: 'Box', bag: 'Bag', can: 'Can', tin: 'Flat tin', bottle: 'Bottle', jar: 'Jar', carton: 'Carton', tub: 'Tub', tube: 'Tube', sachet: 'Sachet', tray: 'Tray', net: 'Net bag' };
+DATA.packColors = { blue: 'Blue', red: 'Red', green: 'Green', yellow: 'Yellow' };
+DATA.foods = { 'food-meat': 'Meat', 'food-fish': 'Fish', 'food-leaf': 'Leaves', 'food-root': 'Root', 'food-fruit': 'Fruit', 'food-bowl': 'Grains', 'food-spice': 'Spice', 'food-jam': 'Sauce' };
+
 // Words on packages, shelves and recipes
 DATA.labels = [
   ['bäst före', 'best before', 'Often still fine after this date. Look, smell and taste.'],

@@ -1,40 +1,43 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>My Little Kitchen</title>
-<meta name="description" content="Learn to cook, keep recipes, and pick up the Swedish words on the way.">
-<meta name="theme-color" content="#fbfcfe">
-<link rel="icon" href="images/ui/icon.png">
-<link rel="apple-touch-icon" href="images/ui/icon.png">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="preload" href="fonts/shantell.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/style.css">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>My Little Kitchen</title>
+    <meta name="description" content="Learn to cook, keep recipes, and pick up the Swedish words on the way.">
+    <meta name="theme-color" content="#fbfcfe">
+    <link rel="icon" href="images/ui/icon.png">
+    <link rel="apple-touch-icon" href="images/ui/icon.png">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="preload" href="fonts/shantell.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="css/style.css">
 </head>
+
 <body>
-<a class="skip" href="#main">Skip to content</a>
-<header class="top">
-  <a class="brand" href="#/"><img src="images/items/pot.webp" alt="" width="44" height="44">My Little Kitchen</a>
-  <nav aria-label="Main">
-    <a href="#/" data-nav="home"><img src="images/items/pot.webp" alt="">Home</a>
-    <a href="#/recipes" data-nav="recipes"><img src="images/items/pasta.webp" alt="">Recipes</a>
-    <a href="#/learn" data-nav="learn"><img src="images/items/knife.webp" alt="">Learn</a>
-    <a href="#/kitchen" data-nav="kitchen"><img src="images/items/milk.webp" alt="">Kitchen</a>
-    <a href="#/shop" data-nav="shop"><img src="images/items/carrot.webp" alt="">Shop<b id="shopcount" hidden></b></a>
-  </nav>
-  <button class="lang" data-act="lang" aria-pressed="false">Svenska</button>
-</header>
-<main id="main" tabindex="-1"></main>
-<div id="timers" role="region" aria-label="Timers"></div>
-<div id="toast" role="status"></div>
-<dialog id="sheet" aria-label="Word"></dialog>
-<noscript>This site needs JavaScript.</noscript>
-<script src="data/items.js"></script>
-<script src="data/recipes.js"></script>
-<script src="data/lessons.js"></script>
-<script src="js/store.js"></script>
-<script src="js/timers.js"></script>
-<script src="js/app.js"></script>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="top">
+        <a class="brand" href="#/"><img src="images/items/pot.webp" alt="" width="44" height="44">My Little Kitchen</a>
+        <nav aria-label="Main">
+            <a href="#/" data-nav="home"><img src="images/items/pot.webp" alt="">Home</a>
+            <a href="#/recipes" data-nav="recipes"><img src="images/items/pasta.webp" alt="">Recipes</a>
+            <a href="#/learn" data-nav="learn"><img src="images/items/knife.webp" alt="">Learn</a>
+            <a href="#/kitchen" data-nav="kitchen"><img src="images/items/milk.webp" alt="">Kitchen</a>
+            <a href="#/shop" data-nav="shop"><img src="images/items/carrot.webp" alt="">Shop<b id="shopcount" hidden></b></a>
+        </nav>
+        <button class="lang" data-act="lang" aria-pressed="false">Svenska</button>
+    </header>
+    <main id="main" tabindex="-1"></main>
+    <div id="timers" role="region" aria-label="Timers"></div>
+    <div id="toast" role="status"></div>
+    <dialog id="sheet" aria-label="Word"></dialog>
+    <noscript>This site needs JavaScript.</noscript>
+    <script src="data/items.js"></script>
+    <script src="data/recipes.js"></script>
+    <script src="data/lessons.js"></script>
+    <script src="js/store.js"></script>
+    <script src="js/timers.js"></script>
+    <script src="js/app.js"></script>
 </body>
+
 </html>

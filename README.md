@@ -8,11 +8,12 @@ Plain HTML, CSS and JavaScript. Nothing to install: open `index.html`.
 | Ingredients, tools, Swedish words | `data/items.js` |
 | Recipes | `data/recipes.js` |
 | Lessons | `data/lessons.js` |
+| Kitchen groups and package drawings | `DATA.sections` and `DATA.packs` in `data/items.js` |
 | Look | `css/style.css` |
 | Pictures | `tools/art.js`, then run `node tools/build-art.js` (needs Node, and Edge or Chrome) |
 | Where personal data is saved | `js/store.js` (browser storage now, Supabase later) |
 
-A new item needs a drawing with the same id in `tools/art-more.js`. Then run `node tools/build-art.js --new`.
+A new item needs a drawing with the same id in `tools/art-more.js`. Then run `node tools/build-art.js --new`, and add it to a group in `DATA.sections`.
 
 ## Put it online with GitHub Pages
 1. Create a public repository and push this folder.
