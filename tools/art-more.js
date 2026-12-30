@@ -131,6 +131,35 @@ module.exports = ({ w, ws, e, r, l, h, t, sh, at, scatter, leaf, chunk, bottle, 
     bakingpowder: () => can('#e2b23a', 'bakpulver', 15), vanillasugar: () => jar('#fbf5e2', '#e2b23a', 'vanilj', 18),
     cocoa: () => sh(100, 172, 52, 8) + r(48, 46, 104, 122, 5, '#7a4a30') + r(48, 46, 104, 18, 4, '#d9483a') + r(58, 82, 84, 46, 4, '#fffaf0') + t('kakao', 100, 113, 22) + l('M48 50h104v114H48zM48 64h104') + e(146, 160, 26, 10, '#6a3d26'),
   });
+  // ---- fourth round: water, drinks and dumplings
+  const glass = (c, top = '#fff', in2 = '') => sh(102, 180, 42, 7) + w('M52 28h96l-12 150H64z', '#e3eef7') + w('M57 62h86l-9 110H66z', c) + in2 + e(100, 62, 43, 9, top) + l('M52 28h96l-12 150H64zM57 62a43 9 0 1 0 86 0') + h(70, 112, 4, 34, -5);
+  const cup = (c, x = '') => sh(100, 170, 66, 8) + ws('M142 92c36-6 36 44-6 44', '#5f8cc9', 11) + w('M38 74h112c2 54-16 88-56 88s-58-34-56-88z', '#6d9bd6') + e(94, 76, 56, 15, '#f7fafd') + e(94, 78, 47, 10, c) + l('M38 76c0 52 18 86 56 86s56-34 56-86M76 52c-8-10 8-16 0-28M104 52c-8-10 8-16 0-28') + h(54, 112, 5, 18, -10) + x;
+  const soda = (c, s, z) => sh(102, 180, 38, 7) + w('M62 40l8-14h60l8 14v126l-8 12H70l-8-12z', c) + e(100, 28, 31, 7, '#d5dde6') + r(63, 78, 74, 50, 3, '#fffaf0') + t(s, 100, 110, z) + l('M62 40l8-14h60l8 14v126l-8 12H70l-8-12zM62 42h76M92 27h14') + h(70, 60, 3, 10);
+  const wine = (c, lab, s) => sh(102, 186, 34, 6) + w('M86 18h28v48c2 16 24 20 24 44v66c0 6-4 8-10 8H72c-6 0-10-2-10-8v-66c0-24 22-28 24-44z', c) + r(84, 12, 32, 28, 3, lab) + r(64, 116, 72, 44, 2, '#fff8e2') + t(s, 100, 144, 16) + l('M86 40v26c-2 16-24 20-24 44v66c0 6 4 8 10 8h56') + h(73, 106, 3, 9, 14);
+  const bubbles = (n, s) => scatter(n, 100, 118, 30, 42, s, (x, y, R) => `<circle cx="${x}" cy="${y}" r="${2.5 + R() * 3}" fill="#fff" fill-opacity=".6" stroke="#5f8cc9" stroke-width="1.6"/>`);
+  const ice = (x, y, q, k = 1) => `<g transform="translate(${x} ${y}) rotate(${q}) scale(${k})">` + r(-26, -24, 52, 50, 8, '#bcd9ee') + r(-17, -16, 32, 31, 6, '#e6f3fb') + l('M-26-18v38c0 4 2 6 6 6h40c4 0 6-2 6-6v-38c0-4-2-6-6-6h-40c-4 0-6 2-6 6') + h(-12, -12, 7, 3, -30) + '</g>';
+  // half-moon dumpling with a pleated edge
+  const moon = (x, y, q, c, fill = '', k = 1) => `<g transform="translate(${x} ${y}) rotate(${q}) scale(${k})">` + w('M-50 18C-48-22-22-38 0-38S48-22 50 18C30 30-30 30-50 18z', c) + fill + l('M-50 18C-48-22-22-38 0-38S48-22 50 18C30 30-30 30-50 18zM-38-10l10 9M-22-28l6 12M0-36v13M22-28l-6 12M38-10l-10 9') + h(-16, 8, 12, 3, -6) + '</g>';
+  Object.assign(N, {
+    water: () => glass('#a9d3ee', '#d3eaf8'),
+    sparklingwater: () => glass('#b9dcf0', '#e0f1fa', bubbles(17, 4)),
+    icecubes: () => sh(100, 166, 66, 8) + ice(66, 122, -10, 1.1) + ice(134, 126, 12, 1.1) + ice(100, 68, 6, 1.1),
+    coffee: () => cup('#5a3524'), tea: () => cup('#b5652c', ws('M112 80C120 96 118 104 120 112', '#fbfbf6', 3) + r(108, 110, 25, 27, 3, '#f0c552')),
+    greentea: () => sh(100, 168, 52, 8) + w('M44 70h112l-10 82c-2 12-90 12-92 0z', '#8fbf9a') + e(100, 72, 56, 15, '#f4f8ee') + e(100, 74, 47, 10, '#b9cf6a') + leaf(112, 82, .4, 60) + l('M44 72l10 80c2 12 90 12 92 0l10-80M80 48c-8-10 8-14 0-26M116 48c-8-10 8-14 0-26') + h(62, 112, 5, 20, -6),
+    orangejuice: () => glass('#f5a733', '#fbc765') + `<g transform="translate(144 44)">` + e(0, 0, 27, 27, '#ee8a2c') + e(0, 0, 20, 20, '#f9b95f') + l('M0-18V18M-16-9L16 9M-16 9L16-9', 1.8, '#fff', 1) + '</g>',
+    applejuice: () => glass('#e9c052', '#f5dc8c') + at(N.apple(), 148, 142, .5),
+    cordial: () => wine('#c93a55', '#5f8cc9', 'saft'), cola: () => soda('#c9322a', 'cola', 24), softdrink: () => soda('#f0a83e', 'läsk', 24),
+    oatmilk: () => carton('#e0bd7c', 'havre', 19), soymilk: () => carton('#9cc27a', 'soja', 22),
+    coconutwater: () => sh(100, 170, 58, 8) + ws('M112 74L134 16', '#d9483a', 8) + e(100, 116, 60, 52, '#85542f') + e(100, 82, 48, 20, '#fdfcf6') + e(100, 84, 36, 13, '#cfe4ec') + l('M40 112c0 36 28 56 60 56s60-20 60-56M56 124l8 14M80 142l8 12M124 144l-6 12M146 122l-8 14M52 82a48 20 0 1 0 96 0a48 20 0 1 0-96 0'),
+    beer: () => sh(96, 178, 48, 7) + ws('M134 82c36-6 36 66 0 62', '#d3e0ea', 12) + r(50, 58, 86, 118, 8, '#eeb03a') + scatter(9, 93, 54, 40, 14, 3, (x, y) => e(x, y, 16, 13, '#fffdf4')) + l('M50 66v102c0 6 4 8 10 8h66c6 0 10-2 10-8V66M72 88v68M93 88v68M114 88v68') + h(60, 116, 3, 28),
+    redwine: () => wine('#6d2038', '#c9a24a', 'rött'), whitewine: () => wine('#c6cf86', '#c9a24a', 'vitt'),
+    tapiocastarch: () => bag('#fbfbf8', 'tapioka-', 15, '#86bb70') + t('mjöl', 100, 133, 15),
+    tapiocadumplings: () => sh(100, 164, 74, 8) + e(100, 122, 82, 46, '#5f8cc9') + e(100, 118, 72, 38, '#f7fafd') + [[66, 100, -12], [134, 100, 12], [100, 130, 2]].map(([x, y, q]) => moon(x, y, q, '#e9dcc6', w('M-24 10c2-24 38-28 46-6 2 14-10 16-22 14-10 2-24 2-24-8z', '#ee8f63') + l('M-10-6l4 18M4-10l2 22', 1.5, '#b8502f'), .8)).join('') + herbs(5, 100, 108, 56, 24, 5),
+    dumplings: () => sh(100, 162, 72, 8) + moon(66, 74, -14, '#f8edd4') + moon(136, 86, 12, '#f3e4c4') + moon(96, 134, -4, '#fbf2de', w('M-40 18C-20 28 20 28 40 18 20 6-20 6-40 18z', '#d99a52'), 1.1),
+    dumplingwrappers: () => sh(100, 168, 64, 7) + [0, 1, 2, 3, 4].map(i => e(100, 134 - i * 8, 66, 34, i % 2 ? '#efe3c8' : '#f8f0dc') + l(`M34 ${134 - i * 8}c0 46 132 46 132 0`, 1.4)).join('') + l('M34 102a66 34 0 1 0 132 0a66 34 0 1 0-132 0') + scatter(12, 100, 102, 48, 22, 4, (x, y) => e(x, y, 3, 2, '#fffefa')),
+    springrolls: () => sh(100, 162, 72, 7) + [[96, 66, -10, '#d9964a'], [104, 104, 6, '#e3a659'], [98, 142, -5, '#cf8a3f']].map(([x, y, q, c]) => `<g transform="translate(${x} ${y}) rotate(${q})">` + r(-68, -17, 136, 34, 14, c) + e(66, 0, 8, 14, '#f3dfae') + l('M-68-8c0-6 4-9 10-9H62M-68 8c0 6 4 9 10 9H62M-30-17l26 34M66-6q5 6 0 12') + h(-20, -9, 24, 3) + '</g>').join(''),
+    tapiocapearls: () => sh(100, 164, 58, 8) + e(100, 98, 68, 20, '#f7fafd') + scatter(26, 100, 88, 52, 20, 4, (x, y) => e(x, y, 10, 10, '#4a2f2a') + h(x - 3, y - 4, 3, 2)) + w('M30 98h140c0 40-24 66-70 66s-70-26-70-66z', '#e8a0a8') + l('M30 98h140c0 40-24 66-70 66S30 138 30 98'),
+  });
   N.whippingcream = () => carton('#d9604e', 'visp', 21);
 
   // ---- maps of the cuts. red = quick frying, blue = slow cooking, yellow = roasting

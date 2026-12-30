@@ -71,6 +71,8 @@ const Media = (() => {
   const toData = blob => new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = () => no(f.error); f.readAsDataURL(blob); });
   return {
     add, link, html, show,
+    ids: () => run('readonly', s => s.getAllKeys()),
+    async data(id) { const r = await get(id); return r && toData(r.blob); },
     // files used in `text` as backup records. Stops at 250 MB, so the backup can still be opened again.
     async backup(text) {
       const out = []; let size = 0, left = 0;

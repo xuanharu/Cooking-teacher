@@ -49,7 +49,7 @@ const dated = id => D().dates[id], today = () => { const t = new Date(); return 
 const isRaw = id => { const i = IT[id]; return ['chicken', 'beef', 'pork', 'fish'].includes(i.sec) && i.days > 0 && i.days < 4; };
 const showDate = d => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC', ...(new Date(d).getUTCFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) });
 const unsafe = id => has(id) && dated(id)?.k === 'use' && daysLeft(id) < 0;
-const usable = id => has(id) && !unsafe(id);
+const usable = id => id === 'water' || has(id) && !unsafe(id); // there is always water in the tap
 const undo = {}; // gives the date back if a food is tapped off by mistake
 function setHave(id, on) {
   if (on) { D().kitchen[id] = Date.now(); if (undo[id]) D().dates[id] = undo[id]; } else { if (dated(id)) undo[id] = dated(id); delete D().kitchen[id]; delete D().dates[id]; }
@@ -86,7 +86,9 @@ const shelf = id => { const n = daysLeft(id); return `<button class="jar" data-a
 const strip = (color, title, text = '') => `<header class="strip" style="background-image:url(images/ui/caro-${color}.webp)"><div class="paper"><h1>${title}</h1>${text ? `<p>${text}</p>` : ''}</div></header>`;
 
 const tipPic = t => t.photo ? `<img class="tipimg" src="${esc(t.photo)}" alt="">` : pic(t.item && IT[t.item] ? t.item : 'spatula', 'tipimg');
-const tipCard = t => `<li>${tipPic(t)}<div><h3>${esc(t.title)}</h3><p>${rich(t.text)}</p>${picsIn(t.text)}<div class="row">${t.lesson && lessonOf(t.lesson) ? `<a href="#/lesson/${t.lesson}">${esc(lessonOf(t.lesson).name)}</a>` : ''}<a href="#/tip/${t.id}">Edit</a><button class="link" data-act="deltip" data-id="${t.id}">Delete</button></div></div></li>`;
+const plain = s => s.replace(/\[\[(\w+)(?:\|([^\]]+))?\]\]/g, (m, id, w) => w || (Object.hasOwn(IT, id) ? name(id) : '')).replace(/\(\((\w+)\|([^)]+)\)\)/g, '$2');
+// small card; a click opens it to full size
+const tipCard = t => `<li><details><summary>${tipPic(t)}<span><b>${esc(t.title)}</b><small>${esc(plain(t.text).slice(0, 120))}</small></span></summary><div class="tipbody">${t.photo ? `<img class="tipfull" src="${esc(t.photo)}" alt="">` : ''}<p>${rich(t.text)}</p>${picsIn(t.text)}<div class="row">${t.lesson && lessonOf(t.lesson) ? `<a href="#/lesson/${t.lesson}">${esc(lessonOf(t.lesson).name)}</a>` : ''}<a href="#/tip/${t.id}">Edit</a><button class="link" data-act="deltip" data-id="${t.id}">Delete</button></div></div></details></li>`;
 const lessons = () => [...D().lessons, ...DATA.lessons];
 const lessonOf = id => lessons().find(l => l.id === id);
 const stepMedia = (r, i) => (r.mine ? r.steps[i].media : D().extra[r.id]?.[i]) || [];
@@ -152,8 +154,9 @@ const pages = {
     return strip('blue', 'My kitchen', 'Tap what you have at home. Tap again when it is gone.') + `<div class="tools"><input type="search" id="kq" placeholder="Find food, in English or Swedish" aria-label="Find food"><a class="btn" href="#/item">Add an ingredient</a><a class="btn line" href="#/dates">Dates on my food</a></div>
     <div class="jump" role="group" aria-label="Go to a group">${DATA.sections.map(s => `<button data-act="jump" data-id="${s.id}">${pic(s.items[0])}${s.title}</button>`).join('')}</div>
     ${DATA.sections.map(s => `<section class="kgroup" id="sec-${s.id}"><h2 tabindex="-1">${s.title}</h2><div class="tiles">${inSect(s).map(tile).join('')}</div></section>`).join('')}${nohit}
+    ${Sync.panel()}
     <p class="note">Without a date, the days are a rough guide counted from when you tapped. Press "Add date" to use the date on the package.</p>
-    <section class="backup"><h2>Backup</h2><p>Your data, pictures and videos are saved in this browser only. Save a file now and then, or use it to move to another device.</p><div class="row"><button class="btn line" data-act="export">Save a backup</button><label class="btn line">Load a backup<input type="file" id="import" accept="application/json,.json" hidden></label></div></section>`;
+    <section class="backup"><h2>Backup</h2><p>Your data, pictures and videos are saved in this browser. Save a file now and then, or use it to move to another device.</p><div class="row"><button class="btn line" data-act="export">Save a backup</button><label class="btn line">Load a backup<input type="file" id="import" accept="application/json,.json" hidden></label></div></section>`;
   },
   dates() {
     const own = Object.keys(D().kitchen).filter(id => IT[id]), key = id => dated(id) ? daysLeft(id) : isFinite(daysLeft(id)) ? daysLeft(id) + .5 : 1e6;
@@ -165,7 +168,7 @@ const pages = {
     const L = D().shop, done = L.filter(s => s.done).length;
     const row = (s, i) => `<li class="${s.done ? 'done' : ''}"><label><input type="checkbox" data-shop="${i}" ${s.done ? 'checked' : ''}>${s.id ? pic(s.id) : '<span class="nopic"></span>'}<span>${s.id ? `<b lang="sv">${esc(cap(IT[s.id].sv))}</b><small>${esc(IT[s.id].en)}</small>` : `<b>${esc(s.text)}</b>`}</span></label>${s.id ? `<button class="say" data-act="speak" data-sv="${esc(IT[s.id].sv)}" aria-label="Hear ${esc(IT[s.id].sv)}">Listen</button>` : ''}<button class="link" data-act="delshop" data-i="${i}" aria-label="Remove ${esc(s.id ? IT[s.id].en : s.text)}">Remove</button></li>`;
     const idx = L.map((s, i) => ({ s, i })).filter(x => !x.s.id || IT[x.s.id]);
-    const sec = [...['veg', 'meat', 'dairy', 'pantry', 'tool'].map(g => [DATA.groups[g], idx.filter(x => x.s.id && IT[x.s.id].group === g)]), ['Other', idx.filter(x => !x.s.id)]].filter(x => x[1].length);
+    const sec = [...['veg', 'meat', 'dairy', 'pantry', 'drink', 'tool'].map(g => [DATA.groups[g], idx.filter(x => x.s.id && IT[x.s.id].group === g)]), ['Other', idx.filter(x => !x.s.id)]].filter(x => x[1].length);
     return strip('yellow', 'Shopping list', 'In Swedish, so you can match it to the shelf.') + `<form data-form="shop" class="inline add"><label>Add something <input name="item" list="allitems" required maxlength="60" autocomplete="off" placeholder="milk"></label><button class="btn">Add</button></form>${datalist()}
     ${sec.length ? sec.map(([h, r]) => `<section><h2>${h}</h2><ul class="shop">${r.map(x => row(x.s, x.i)).join('')}</ul></section>`).join('') : `<div class="none"><img src="images/ui/empty.webp" alt="" width="400" height="280"><p>Nothing to buy. Open a recipe and add what is missing.</p><a class="btn" href="#/recipes">Find a recipe</a></div>`}
     ${done ? `<div class="stickbar"><button class="btn big" data-act="bought">Put ${done} bought ${done === 1 ? 'item' : 'items'} in my kitchen</button></div>` : ''}`;
@@ -205,6 +208,7 @@ const pages = {
     ${photo ? '<button type="button" class="link" data-act="nophoto">Remove photo</button>' : ''}
     <div class="row"><button class="btn big">Save tip</button><a href="#/${les && lessonOf(les) ? 'lesson/' + les : 'learn'}">Cancel</a></div></form>`;
   },
+  join: token => Sync.join(token),
   lost: () => `<div class="none"><img src="images/ui/empty.webp" alt="" width="400" height="280"><h1>That page is not here</h1><a class="btn" href="#/">Go home</a></div>`,
 };
 const rowTimer = r => { const m = r[1].startsWith('½') ? .5 : parseInt(r[1], 10), what = r[0].replace(/\[\[(\w+)(?:\|([^\]]+))?\]\]/g, (x, id, w) => w || IT[id].en); return `<button class="mini" data-act="timer" data-min="${m}" data-label="${esc(what)}" aria-label="Start timer for ${esc(what)}">Start ${m === .5 ? '30 s' : m + ' min'}</button>`; };
@@ -261,7 +265,7 @@ function render(keep) {
 addEventListener('hashchange', () => { if (sheet.open) sheet.close(); render('nav'); });
 
 const acts = {
-  ...editActs,
+  ...editActs, ...Sync.acts,
   term: d => openTerm(d.id), close: () => sheet.close(), speak: d => speak(d.sv),
   lang() { D().sv = !D().sv; save(); render(true); toast(D().sv ? 'Food and tools are now in Swedish' : 'Back to English'); },
   have(d, el) { setHave(d.id, !has(d.id)); save(); const t = document.createElement('template'); t.innerHTML = tile(IT[d.id]); const n = t.content.firstChild; el.closest('.tw').replaceWith(n); n.firstChild.focus(); },
@@ -293,7 +297,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-act]
 
 // match a free-text ingredient line to a known item; the longest name wins
 let names = [];
-const makeNames = () => { names = Object.values(IT).flatMap(i => [[fold(i.en), i.id], [fold(i.sv), i.id]]).concat([['spaghetti', 'pasta'], ['chicken', 'chickenthigh'], ['beef', 'chuck'], ['ground beef', 'mince'], ['pork', 'porkbelly'], ['salmon', 'salmon'], ['rice', 'rice'], ['noodle', 'noodles'], ['oil', 'oil'], ['cream', 'cream'], ['curry paste', 'currypaste'], ['cabbage', 'cabbage'], ['oregano', 'oregano'], ['pepper', 'blackpepper'], ['flour', 'flour'], ['potatoes', 'potato'], ['tomatoes', 'tomato'], ['shrimp', 'prawns'], ['pork mince', 'porkmince'], ['pan', 'fryingpan'], ['pot', 'pot'], ['beans', 'greenbeans'], ['courgettes', 'zucchini'], ['zucchini', 'zucchini'], ['eggplant', 'eggplant'], ['strawberries', 'strawberry'], ['tuna', 'tuna'], ['curry', 'currypowder'], ['cod', 'cod'], ['tenderloin', 'porkfillet'], ['feta', 'feta'], ['sausage', 'falukorv'], ['thermometer', 'thermometer'], ['knife', 'knife'], ['seaweed', 'nori'], ['sjogras', 'nori'], ['nori', 'nori'], ['ajinomoto', 'msg'], ['msg', 'msg'], ['daikon', 'daikon'], ['shiitake', 'shiitake'], ['kombu', 'kombu'], ['wakame', 'wakame'], ['miso', 'miso'], ['wraps', 'tortilla'], ['instant ramen', 'instantnoodles'], ['blueberries', 'blueberry'], ['cocoa', 'cocoa']]).sort((a, b) => b[0].length - a[0].length); };
+const makeNames = () => { names = Object.values(IT).flatMap(i => [[fold(i.en), i.id], [fold(i.sv), i.id]]).concat([['spaghetti', 'pasta'], ['chicken', 'chickenthigh'], ['beef', 'chuck'], ['ground beef', 'mince'], ['pork', 'porkbelly'], ['salmon', 'salmon'], ['rice', 'rice'], ['noodle', 'noodles'], ['oil', 'oil'], ['cream', 'cream'], ['curry paste', 'currypaste'], ['cabbage', 'cabbage'], ['oregano', 'oregano'], ['pepper', 'blackpepper'], ['flour', 'flour'], ['potatoes', 'potato'], ['tomatoes', 'tomato'], ['shrimp', 'prawns'], ['pork mince', 'porkmince'], ['pan', 'fryingpan'], ['pot', 'pot'], ['beans', 'greenbeans'], ['courgettes', 'zucchini'], ['zucchini', 'zucchini'], ['eggplant', 'eggplant'], ['strawberries', 'strawberry'], ['tuna', 'tuna'], ['curry', 'currypowder'], ['cod', 'cod'], ['tenderloin', 'porkfillet'], ['feta', 'feta'], ['sausage', 'falukorv'], ['thermometer', 'thermometer'], ['knife', 'knife'], ['seaweed', 'nori'], ['sjogras', 'nori'], ['nori', 'nori'], ['ajinomoto', 'msg'], ['msg', 'msg'], ['daikon', 'daikon'], ['shiitake', 'shiitake'], ['kombu', 'kombu'], ['wakame', 'wakame'], ['miso', 'miso'], ['wraps', 'tortilla'], ['instant ramen', 'instantnoodles'], ['blueberries', 'blueberry'], ['cocoa', 'cocoa'], ['tea', 'tea'], ['te', 'tea'], ['dumpling', 'dumplings'], ['gyoza', 'dumplings'], ['banh bot loc', 'tapiocadumplings'], ['tapioca flour', 'tapiocastarch'], ['tapiokastarkelse', 'tapiocastarch'], ['bubbelvatten', 'sparklingwater'], ['mineral water', 'sparklingwater'], ['oat milk', 'oatmilk'], ['soy milk', 'soymilk'], ['soda', 'softdrink']]).sort((a, b) => (a[1] === 'water') - (b[1] === 'water') || b[0].length - a[0].length); }; // water last: "tuna in water" is tuna
 const match = (line, tools) => { const f = fold(line); return names.find(([n, id]) => (tools || IT[id].group !== 'tool') && new RegExp('(^|[^a-z])' + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(e?s)?($|[^a-z])').test(f))?.[1] || null; };
 const forms = {
   timer(f) { const m = +f.get('min'); Timers.start(m, f.get('label').trim() || m + ' min'); toast(`Timer started: ${m} min`); return true; },
@@ -321,7 +325,7 @@ const forms = {
     if (!Store.save()) { D().tips = old; return toast('Not saved: storage is full. Try without the photo.'); }
     location.hash = t.lesson ? '#/lesson/' + t.lesson : '#/learn'; toast('Tip saved');
   },
-  ...editForms,
+  ...editForms, ...Sync.forms,
 };
 document.addEventListener('submit', e => { const f = e.target.dataset.form; if (f) { e.preventDefault(); if (forms[f](new FormData(e.target), e.target)) e.target.reset(); } });
 document.addEventListener('input', e => { if (e.target.id === 'rq') rlist(); if (['kq', 'wq'].includes(e.target.id)) filterDom(e.target); });
@@ -339,6 +343,7 @@ document.addEventListener('change', async e => {
 });
 
 sync(); render(); Timers.draw(); Media.clean(JSON.stringify(D()));
+globalThis.syncChanged = Sync.changed; Sync.start();
 // Save everything for offline use on first visit (only works on https or localhost)
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(async () => {

@@ -1,7 +1,7 @@
 // Every ingredient and tool. One list feeds the whole site.
 // [id, English, Swedish, group, days it keeps (0 = long life), tip]
 window.DATA = {};
-DATA.groups = { dairy: 'Dairy and eggs', meat: 'Meat, fish and tofu', veg: 'Vegetables, fruit and herbs', pantry: 'Pantry', tool: 'Tools' };
+DATA.groups = { dairy: 'Dairy and eggs', meat: 'Meat, fish and tofu', veg: 'Vegetables, fruit and herbs', pantry: 'Pantry', drink: 'Water and drinks', tool: 'Tools' };
 DATA.items = Object.fromEntries([
   ['egg', 'egg', 'ägg', 'dairy', 28, 'Unsure if it is old? Put it in water. Fresh eggs sink, old ones float.'],
   ['milk', 'milk', 'mjölk', 'dairy', 7, 'Do not grab filmjölk by mistake. That is sour, cultured milk.'],
@@ -185,6 +185,29 @@ DATA.items = Object.fromEntries([
   ['bakingpowder', 'baking powder', 'bakpulver', 'pantry', 0, 'Not bikarbonat (baking soda), which is much stronger.'],
   ['vanillasugar', 'vanilla sugar', 'vaniljsocker', 'pantry', 0, 'Swedes use this instead of vanilla extract. 1 tsp is enough for a cake.'],
   ['cocoa', 'cocoa powder', 'kakao', 'pantry', 0, 'For chokladbollar, the easiest Swedish sweet. No oven needed.'],
+  ['tapiocastarch', 'tapioca starch', 'tapiokamjöl', 'pantry', 0, 'Makes dough chewy and see-through. Look on the Asian shelf or in an Asian shop. Potato starch is not as chewy.'],
+  ['tapiocadumplings', 'tapioca starch dumplings', 'tapioka-dumplings', 'pantry', 90, 'Bánh bột lọc, chewy and see-through, often with prawn and pork. Find them frozen in Asian shops. Cook until the dough turns clear and the filling is hot.'],
+  ['dumplings', 'dumplings', 'dumplings', 'pantry', 90, 'Sold frozen, often as gyoza. Cook them straight from the freezer, no thawing.'],
+  ['dumplingwrappers', 'dumpling wrappers', 'dumplingdeg', 'pantry', 90, 'Usually in the freezer of an Asian shop. Thaw in the fridge and keep them under a damp cloth.'],
+  ['springrolls', 'spring rolls', 'vårrullar', 'pantry', 90, 'Sold frozen. The oven makes them crisp with less oil.'],
+  ['tapiocapearls', 'tapioca pearls', 'tapiokapärlor', 'pantry', 0, 'For bubble tea and sweet soups. Boil until the white centre is gone.'],
+  ['water', 'water', 'vatten', 'drink', 0, 'Swedish tap water is good to drink. Use the cold tap for drinking and cooking.'],
+  ['sparklingwater', 'sparkling water', 'kolsyrat vatten', 'drink', 0, 'Many bottles look like still water. Check for "kolsyrat" (with bubbles).'],
+  ['icecubes', 'ice cubes', 'isbitar', 'drink', 0, 'Also good for cooling boiled eggs and vegetables fast.'],
+  ['coffee', 'coffee', 'kaffe', 'drink', 0, 'Bryggkaffe is for a filter machine, kokkaffe is coarse and for boiling. Snabbkaffe is instant.'],
+  ['tea', 'black tea', 'svart te', 'drink', 0, 'Tepåsar are tea bags. Löste is loose tea.'],
+  ['greentea', 'green tea', 'grönt te', 'drink', 0, 'Let the boiled water cool for a few minutes first, or it tastes bitter.'],
+  ['orangejuice', 'orange juice', 'apelsinjuice', 'drink', 7, 'The fridge kind tastes fresher. The kind on the shelf keeps longer until you open it.'],
+  ['applejuice', 'apple juice', 'äppeljuice', 'drink', 0, 'Äppelmust is pressed apples, and often tastes stronger.'],
+  ['cordial', 'fruit cordial', 'saft', 'drink', 0, 'Mix it with water before you drink it. Saft is not juice.'],
+  ['cola', 'cola', 'cola', 'drink', 0, 'Return the empty can or bottle for pant (deposit).'],
+  ['softdrink', 'soft drink', 'läsk', 'drink', 0, 'Läsk is the word for all fizzy sweet drinks. "Sockerfri" means no sugar.'],
+  ['oatmilk', 'oat drink', 'havredryck', 'drink', 7, 'A Swedish favourite. The barista kind (iKaffe) foams best in coffee.'],
+  ['soymilk', 'soy drink', 'sojadryck', 'drink', 7, 'Choose "osötad" (unsweetened) for cooking.'],
+  ['coconutwater', 'coconut water', 'kokosvatten', 'drink', 0, 'Thin and a little sweet. Not the same as coconut milk. Good in Vietnamese braised pork.'],
+  ['beer', 'beer', 'öl', 'drink', 0, 'Supermarkets only sell beer up to 3.5%. Stronger beer is sold at Systembolaget, from age 20.'],
+  ['redwine', 'red wine', 'rött vin', 'drink', 0, 'For stews. Sold at Systembolaget, from age 20. No wine? Use stock and a little vinegar.'],
+  ['whitewine', 'white wine', 'vitt vin', 'drink', 0, 'For sauces and mussels. Sold at Systembolaget, from age 20. No wine? Use stock and a little lemon.'],
   ['fryingpan', 'frying pan', 'stekpanna', 'tool', 0, 'Low sides, wide base. For browning.'],
   ['saucepan', 'saucepan', 'kastrull', 'tool', 0, 'One long handle. For rice, sauces and eggs.'],
   ['pot', 'large pot', 'gryta', 'tool', 0, 'Gryta also means stew, the dish cooked in it.'],
@@ -229,11 +252,13 @@ DATA.sections = [
   ['fruit', 'Fruit and berries', 'veg', 7, 'lemon lime apple banana orange strawberry lingonberry mango pineapple blueberry'],
   ['herbs', 'Fresh herbs', 'veg', 5, 'basil parsley coriander dill lemongrass thaibasil mint chives thyme rosemary'],
   ['grains', 'Rice, pasta, noodles and bread', 'pantry', 0, 'rice pasta noodles ricenoodles ricepaper bread crispbread oats sushirice udon glassnoodles instantnoodles tortilla'],
+  ['dumplings', 'Dumplings and tapioca', 'pantry', 0, 'tapiocadumplings dumplings dumplingwrappers springrolls tapiocastarch tapiocapearls'],
   ['beans', 'Beans, nuts and tofu', 'pantry', 0, 'tofu lentils chickpeas kidneybeans peanuts cashews'],
   ['tins', 'Tomato, coconut milk and stock', 'pantry', 0, 'crushedtomato tomatopuree coconutmilk currypaste stock'],
   ['sauces', 'Sauces, oils and spreads', 'pantry', 0, 'oil oliveoil sesameoil soy fishsauce oystersauce vinegar chillisauce ketchup mustard mayonnaise peanutbutter lingonjam honey darksoy hoisin sriracha gochujang miso ricevinegar mirin'],
   ['baking', 'Flour, sugar and baking', 'pantry', 0, 'flour cornstarch potatostarch breadcrumbs yeast sugar brownsugar bakingpowder vanillasugar cocoa'],
   ['spices', 'Salt, spices and seaweed', 'pantry', 0, 'salt blackpepper oregano paprikapowder currypowder cumin cinnamon cardamom bayleaf sesameseeds nori wakame kombu msg whitepepper chilliflakes garlicpowder turmeric fivespice staranise'],
+  ['drinks', 'Water and drinks', 'drink', 0, 'water sparklingwater icecubes coffee tea greentea orangejuice applejuice cordial cola softdrink oatmilk soymilk coconutwater beer redwine whitewine'],
 ].map(([id, title, group, days, items]) => ({ id, title, group, days, items: items.split(' ') }));
 for (const s of DATA.sections) for (const id of s.items) DATA.items[id].sec = s.id;
 
@@ -423,6 +448,28 @@ DATA.keep = {
   nori: 'C|1 year|1 month, dry and closed, or it goes soft|',
   wakame: 'C|1 to 2 years|6 months, dry and closed|',
   kombu: 'C|2 years|1 year, dry and closed|',
+  tapiocastarch: 'C|2 years|1 year, dry and closed|',
+  tapiocapearls: 'C|1 to 2 years|6 months, dry and closed|',
+  tapiocadumplings: 'Z|until the date on the pack|close the bag well|',
+  dumplings: 'Z|until the date on the pack|close the bag well|',
+  dumplingwrappers: 'Z|until the date on the pack|2 days in the fridge, once thawed|',
+  springrolls: 'Z|until the date on the pack|close the bag well|',
+  sparklingwater: 'C|1 year|2 to 3 days, then the bubbles are gone|',
+  icecubes: 'Z|||',
+  coffee: 'C|1 year|1 month, closed well|',
+  tea: 'C|2 years|1 year, dry and closed|',
+  greentea: 'C|1 to 2 years|6 months, dry and closed|',
+  orangejuice: 'F|until the date on the pack|4 days|',
+  applejuice: 'C|until the date on the pack|5 days in the fridge|',
+  cordial: 'C|until the date on the pack|1 month in the fridge|',
+  cola: 'C|6 to 12 months|2 days in the fridge|',
+  softdrink: 'C|6 to 12 months|2 days in the fridge|',
+  oatmilk: 'F|until the date on the pack|5 days|',
+  soymilk: 'F|until the date on the pack|5 days|',
+  coconutwater: 'C|1 year|2 days in the fridge|',
+  beer: 'C|6 to 12 months|drink it the same day|',
+  redwine: 'C|1 to 2 years|4 days, with the cork in|3 months, for cooking',
+  whitewine: 'C|1 to 2 years|4 days in the fridge, with the cork in|3 months, for cooking',
 };
 
 // Drawings to choose from for your own ingredients

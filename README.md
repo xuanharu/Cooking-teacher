@@ -12,7 +12,8 @@ Plain HTML, CSS and JavaScript. Nothing to install: open `index.html`.
 | How long food keeps (place, unopened, opened, frozen) | `DATA.keep` in `data/items.js` |
 | Look | `css/style.css` |
 | Pictures | `tools/art.js`, then run `node tools/build-art.js` (needs Node, and Edge or Chrome) |
-| Where personal data is saved | `js/store.js` (browser storage now, Supabase later) |
+| Where personal data is saved | `js/store.js` (browser storage) |
+| Sync between laptop and phone (a secret gist on your GitHub account) | `js/sync.js` |
 | Block editor and the `#` picker | `js/editor.js` |
 | Your own pictures and videos (saved in the browser) | `js/media.js` |
 
